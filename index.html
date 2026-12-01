@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="בדיקת כיסוי משמרות וזמינות עובדים ביום עבודה אחד">
+  <title>ShiftGuard – מערכת חכמה לבדיקת שיבוץ משמרות</title>
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./script.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">דילוג לתוכן</a>
+  <aside class="sidebar">
+    <a class="brand" href="#overview"><span class="brand-icon" aria-hidden="true">✓</span><span><b lang="en" dir="ltr">ShiftGuard</b><small>ניהול שיבוץ משמרות</small></span></a>
+    <nav aria-label="ניווט ראשי">
+      <a href="#overview"><span aria-hidden="true">▦</span> סקירה יומית</a>
+      <a href="#shifts"><span aria-hidden="true">◷</span> משמרות ושיבוצים</a>
+      <a href="#employees"><span aria-hidden="true">♙</span> ניהול עובדים</a>
+      <a href="#availability"><span aria-hidden="true">▤</span> זמינות עובדים</a>
+      <a href="#results"><span aria-hidden="true">✓</span> תוצאות הבדיקה</a>
+    </nav>
+    <div class="sidebar-footer"><span aria-hidden="true">◉</span> <span id="storage-status">שמירה אוטומטית במכשיר</span></div>
+  </aside>
+  <main id="main" tabindex="-1">
+    <section id="overview" aria-labelledby="overview-title">
+      <header class="page-heading">
+        <div><h1 id="overview-title">סקירת שיבוץ יומית</h1><p>מערכת חכמה לבדיקת שיבוץ משמרות</p></div>
+        <button type="button" class="primary" id="validate"><span aria-hidden="true">✓</span> בדיקת שיבוץ משמרות</button>
+      </header>
+      <div id="metrics" class="metrics"></div>
+      <div class="demo">
+        <div class="demo-title"><span aria-hidden="true">◇</span><div><h2>תרחישי הדגמה</h2><p>טעינת תרחיש תחליף את נתוני השיבוץ הנוכחיים.</p></div></div>
+        <div class="demo-actions">
+          <button type="button" class="secondary" data-demo="1">טעינת נתוני דוגמה · שיבוץ תקין</button>
+          <button type="button" class="secondary" data-demo="2">התנגשות וחוסר</button>
+          <button type="button" class="secondary" data-demo="3">משמרת לא מכוסה</button>
+        </div>
+      </div>
+    </section>
+    <section id="shifts" aria-labelledby="shifts-title">
+      <header class="section-heading">
+        <div><h2 id="shifts-title">משמרות ושיבוצים</h2><p>הגדירו את מספר העובדים הדרוש לכל משמרת והוסיפו עובדים לשיבוץ.</p></div>
+        <label class="date-field" for="schedule-date">תאריך השיבוץ<input id="schedule-date" type="date" required></label>
+      </header>
+      <div id="shift-grid" class="shift-grid"></div>
+    </section>
+    <section id="employees" class="panel" aria-labelledby="employees-title">
+      <header class="section-heading"><div><h2 id="employees-title">ניהול עובדים</h2><p>הוסיפו עובדים ועדכנו את פרטי הצוות.</p></div></header>
+      <form id="employee-form" class="inline-form">
+        <label for="employee-name">שם העובד</label>
+        <input id="employee-name" type="text" maxlength="100" placeholder="לדוגמה, נועה" required>
+        <button type="submit" class="primary">＋ הוספת עובד</button>
+      </form>
+      <div id="employee-table" class="table-wrap"></div>
+    </section>
+    <section id="availability" class="panel" aria-labelledby="availability-title">
+      <header class="section-heading"><div><h2 id="availability-title">זמינות עובדים</h2><p>עדכנו זמינות לכל משמרת. רק עובדים שסומנו כזמינים נספרים בכיסוי.</p></div></header>
+      <div id="availability-table" class="table-wrap"></div>
+    </section>
+    <section id="results" class="panel" aria-labelledby="results-title">
+      <header class="section-heading"><div><h2 id="results-title" tabindex="-1">תוצאות הבדיקה</h2><p id="report-date"></p></div><button type="button" class="secondary" id="print">הדפסת דוח</button></header>
+      <div id="report"></div>
+    </section>
+    <footer class="footer"><p>ShiftGuard · פרויקט לקורס בינה מלאכותית למנהלים, המרכז האקדמי רופין</p><div><button type="button" class="quiet" id="reset">איפוס לנתוני התחלה</button><button type="button" class="danger quiet" id="clear">ניקוי כל הנתונים</button></div></footer>
+  </main>
+  <div id="notification" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>
