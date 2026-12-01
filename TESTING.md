@@ -1,5 +1,33 @@
 # ShiftGuard testing record
 
+## Staffing classification after the Gemini comparison
+
+**Original behavior.** In demo 3, the night shift had zero valid assignments and required two. ShiftGuard classified it as both uncovered and understaffed. Coverage was already correct at 4 ÷ 6, or 66.7% rounded.
+
+**Gemini’s recommendation.** In the comparison supplied for this assignment, Gemini recommended mutually exclusive staffing categories. Both tools agreed on staffing coverage and availability conflicts in the three shared scenarios.
+
+**Implemented changes.** Each shift now has one status: `COVERED`, `PARTIALLY_COVERED`, `UNCOVERED`, `OVERSTAFFED`, or `INVALID`. The dashboard counts the four coverage categories, and invalid requirements appear on the affected shift and in the report. Unavailable and duplicate assignments remain separate findings. The report shows one staffing finding for an uncovered shift with a valid requirement and still lists the number of missing staff. Coverage continues to cap staffing contributions per shift.
+
+## Executed regression tests
+
+Run `node tests.js` with Node.js 18 or newer, or `./tests.js` on macOS or Linux. All seven tests below passed. The demo counts are in the order full, partial, uncovered, and overstaffed. Each test also checks that the five status counts, including invalid, add up to the number of shifts.
+
+| Test | Expected result | Actual result | Status |
+| --- | --- | --- | --- |
+| Demo 1 | Counts 3, 0, 0, 0. No conflicts. Coverage 6 ÷ 6 = 100%. | Counts 3, 0, 0, 0. No conflicts. 100%. | Pass |
+| Demo 2 | Counts 1, 2, 0, 0. One unavailable evening employee, Michael. Coverage 4 ÷ 6 ≈ 66.7%. | Counts 1, 2, 0, 0. One unavailable evening conflict for Michael. 66.7%. | Pass |
+| Demo 3 | Counts 2, 0, 1, 0. One uncovered finding for the night shift, two staff missing. Coverage 4 ÷ 6 ≈ 66.7%. | Counts 2, 0, 1, 0. One uncovered night finding, two staff missing. 66.7%. | Pass |
+| Overstaffing | Add a third available worker to the morning shift in demo 3. Count it as overstaffed and cap its contribution at two. Coverage stays at 66.7%. | Morning was overstaffed with three valid employees, two counted toward coverage, and coverage stayed at 66.7%. | Pass |
+| Invalid requirements | Try missing, empty, malformed, zero, negative, fractional, infinite, and null values with staffed and empty night shifts. Status is invalid in every case, with daily coverage unavailable. | All inputs produced `INVALID`, one requirement finding, and unavailable coverage. | Pass |
+| Duplicate and unavailable assignments | Add a duplicate and an unavailable employee to a fully staffed shift. Staffing remains fully covered and both conflicts are reported. | Morning remained `COVERED` with two valid employees. Both conflicts were reported. | Pass |
+| Undefined availability | Remove an assigned worker’s availability. Report the warning and count the morning shift as partial. Coverage 5 ÷ 6 ≈ 83.3%. | Morning was partial, undefined availability was flagged, and coverage was 83.3%. | Pass |
+
+## Remaining verification
+
+The regression suite exercises the validation function. Browser rendering of the updated Hebrew dashboard, status badges, and printed report was not verified for this change. The timed usability check is still pending. The Gemini comparison above reflects the supplied results. No new Gemini comparison was performed.
+
+## Historical checks from the initial implementation
+
 ## Executed automated checks
 
 Ran 11 Node assertions suites over the JavaScript validator and supporting functions. The test date was December 1, 2026, except where date rollover or invalid dates were the subject of the check. Fixture names and assignments come from `demoSchedule`. All 11 tests passed on the final run. `node --check script.js` and `git diff --check` also passed.

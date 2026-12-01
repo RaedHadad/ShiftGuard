@@ -19,7 +19,17 @@ Storage is scoped to the browser and page origin. Local files and the deployed s
 
 ## Validation rules
 
-Only distinct, existing employees with a name and explicit availability count toward staffing. An uncovered shift has zero valid assignments and also counts as understaffed when it has a positive staffing requirement. The report lists both findings. Duplicate entries and unavailable assignments count as scheduling conflicts. Undefined availability on an assignment produces a missing-information warning.
+Only distinct, existing employees with a name and explicit availability count toward staffing. Each shift receives a single staffing status.
+
+| Status | Rule |
+| --- | --- |
+| `COVERED` | Valid staffing equals the requirement. |
+| `PARTIALLY_COVERED` | At least one valid employee is assigned, with fewer than required. |
+| `UNCOVERED` | No valid employees are assigned. |
+| `OVERSTAFFED` | Valid staffing exceeds the requirement. |
+| `INVALID` | The staffing requirement is missing or invalid. |
+
+Duplicate entries and unavailable assignments count as separate scheduling conflicts, including on shifts with full coverage. Undefined availability on an assignment produces a missing-information warning. Overstaffing is shown as a staffing status and still satisfies the minimum staffing requirement.
 
 Coverage is the sum of valid staffing capped separately at each shift's requirement, divided by the sum of all three staffing requirements. If any requirement is missing or invalid, full-day coverage is shown as unavailable. Each requirement must be a positive whole number.
 
@@ -39,6 +49,10 @@ const cases = [1, 2, 3].map(scenario => {
 console.log(JSON.stringify(cases, null, 2));
 NODE
 ```
+
+## Run the regression tests
+
+From the repository root, run `node tests.js` with Node.js 18 or newer. On macOS or Linux, you can also run `./tests.js`. The tests use Node's built-in assertion and test modules. For results and remaining browser checks, see [TESTING.md](TESTING.md).
 
 ## Deploy to Vercel
 

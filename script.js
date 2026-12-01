@@ -50,6 +50,14 @@ function availabilityFor(employee, shiftId) {
   return value === "available" || value === "unavailable" ? value : "undefined";
 }
 
+function staffingStatus(validStaff, required) {
+  if (required === null) return "INVALID";
+  if (validStaff === 0) return "UNCOVERED";
+  if (validStaff < required) return "PARTIALLY_COVERED";
+  if (validStaff > required) return "OVERSTAFFED";
+  return "COVERED";
+}
+
 // The validator uses only the supplied schedule. It does not read or modify the DOM or storage.
 function validateSchedule(schedule) {
   const issues = [];
@@ -95,8 +103,9 @@ function validateSchedule(schedule) {
 
     const validStaff = validIds.length;
     const missing = required === null ? null : Math.max(0, required - validStaff);
-    if (validStaff === 0) addIssue("uncovered", "error");
-    if (missing > 0) addIssue("understaffed", "error");
+    const status = staffingStatus(validStaff, required);
+    if (status === "UNCOVERED") addIssue("uncovered", "error");
+    if (status === "PARTIALLY_COVERED") addIssue("understaffed", "error");
 
     for (const issue of shiftIssues) {
       issues.push({ ...issue, required, validStaff, missing });
@@ -106,13 +115,16 @@ function validateSchedule(schedule) {
       id: definition.id, required, validStaff, validIds, missing,
       endDate: shiftEndDate(schedule.date, definition.nextDay),
       coveredStaff: required === null ? 0 : Math.min(validStaff, required),
-      valid: shiftIssues.length === 0,
-      uncovered: validStaff === 0
+      status,
+      valid: shiftIssues.length === 0
     };
   });
 
   const requiredTotal = shifts.reduce((total, shift) => total + (shift.required ?? 0), 0);
   const coveredTotal = shifts.reduce((total, shift) => total + shift.coveredStaff, 0);
+  const staffingCounts = { COVERED: 0, PARTIALLY_COVERED: 0, UNCOVERED: 0, OVERSTAFFED: 0, INVALID: 0 };
+  for (const { status } of shifts) staffingCounts[status]++;
+
   return {
     valid: issues.length === 0,
     issues,
@@ -120,8 +132,7 @@ function validateSchedule(schedule) {
     totalEmployees: schedule.employees.length,
     totalShifts: shifts.length,
     validShifts: shifts.filter(shift => shift.valid).length,
-    understaffedShifts: shifts.filter(shift => shift.missing > 0).length,
-    uncoveredShifts: shifts.filter(shift => shift.uncovered).length,
+    staffingCounts,
     conflicts: issues.filter(issue => issue.code === "unavailable" || issue.code === "duplicate").length,
     requiredTotal,
     coveredTotal,
@@ -181,6 +192,14 @@ function saveSchedule(storage, schedule) {
   storage.setItem(STORAGE_KEY, JSON.stringify(schedule));
 }
 
+const STAFFING_LABELS = {
+  COVERED: { label: "כיסוי מלא", icon: "✓", tone: "success" },
+  PARTIALLY_COVERED: { label: "כיסוי חלקי", icon: "!", tone: "warning" },
+  UNCOVERED: { label: "ללא כיסוי", icon: "×", tone: "error" },
+  OVERSTAFFED: { label: "איוש עודף", icon: "+", tone: "warning" },
+  INVALID: { label: "דרישת איוש שגויה", icon: "!", tone: "warning" }
+};
+
 const ISSUE_TEXT = {
   missing_date: ["תאריך חסר או שגוי", "לא הוגדר תאריך תקין ליום העבודה.", "בחרו תאריך בשדה תאריך השיבוץ."],
   missing_name: ["שם עובד חסר", "לא הוגדר שם לעובד.", "הזינו שם בטבלת ניהול העובדים."],
@@ -190,7 +209,7 @@ const ISSUE_TEXT = {
   unavailable: ["עובד לא זמין", "העובד סומן כלא זמין למשמרת שאליה שובץ.", "החליפו את השיבוץ בעובד זמין או עדכנו את הזמינות אם השתנתה."],
   undefined_availability: ["זמינות לא הוגדרה", "העובד שובץ בלי שנקבעה זמינותו למשמרת.", "עדכנו את הזמינות במטריצה או החליפו את השיבוץ בעובד זמין."],
   uncovered: ["משמרת לא מכוסה", "אין עובדים זמינים ומשובצים למשמרת זו.", "שבצו עובדים שסומנו כזמינים."],
-  understaffed: ["חוסר בכוח אדם", "מספר העובדים הזמינים ששובצו נמוך מדרישת האיוש.", "הוסיפו עובדים זמינים עד להשלמת הדרישה."]
+  understaffed: ["כיסוי חלקי", "שובצו עובדים זמינים, אך מספרם נמוך מדרישת האיוש.", "הוסיפו עובדים זמינים עד להשלמת הדרישה."]
 };
 
 const escapeHtml = value => String(value).replace(/[&<>"']/g, character => ({
@@ -234,12 +253,13 @@ function startApp() {
   }
 
   function showMetrics(result) {
+    const { staffingCounts } = result;
     const values = [
-      ["♙", "סך העובדים", result.totalEmployees, ""],
-      ["◷", "סך המשמרות", result.totalShifts, ""],
-      ["✓", "משמרות תקינות", result.validShifts, "success"],
-      ["!", "משמרות בחוסר כוח אדם", result.understaffedShifts, "warning"],
-      ["×", "התנגשויות בשיבוץ", result.conflicts, "error"],
+      ["✓", "משמרות בכיסוי מלא", staffingCounts.COVERED, "success"],
+      ["!", "משמרות בכיסוי חלקי", staffingCounts.PARTIALLY_COVERED, "warning"],
+      ["×", "משמרות ללא כיסוי", staffingCounts.UNCOVERED, "error"],
+      ["+", "משמרות באיוש עודף", staffingCounts.OVERSTAFFED, "warning"],
+      ["!", "התנגשויות זמינות ושיבוץ כפול", result.conflicts, "error"],
       ["%", "אחוז כיסוי משמרות", result.coverage === null ? "לא זמין" : `${formatter.format(result.coverage)}%`, ""]
     ];
     $("#metrics").innerHTML = values.map(([icon, label, value, tone]) => `
@@ -281,9 +301,9 @@ function startApp() {
       card.querySelector("[data-end]").textContent = shift.nextDay ?
         ` · למחרת${summary.endDate ? ` (${summary.endDate})` : ""}` : "";
       const status = card.querySelector("[data-status]");
-      const tone = summary.valid ? "success" : summary.uncovered ? "error" : "warning";
+      const { label, icon, tone } = STAFFING_LABELS[summary.status];
       status.className = `chip ${tone}`;
-      status.textContent = summary.valid ? "✓ תקינה" : summary.uncovered ? "× לא מכוסה" : "! נדרש טיפול";
+      status.textContent = `${icon} ${label}`;
       card.querySelector("[data-staffing]").textContent = `${summary.validStaff} משובצים זמינים`;
       card.querySelector("[data-required]").setAttribute("aria-invalid", String(summary.required === null));
       const progress = card.querySelector("progress");
@@ -355,15 +375,18 @@ function startApp() {
     const warningsOnly = result.issues.every(issue => issue.severity === "warning");
     const tone = result.valid ? "success" : warningsOnly ? "warning" : "error";
     const status = result.valid ? "✓ השיבוץ תקין" : warningsOnly ? "! חסר מידע לבדיקה" : "× השיבוץ דורש תיקון";
+    const successMessage = result.staffingCounts.OVERSTAFFED > 0
+      ? "כל דרישות האיוש מולאו. בחלק מהמשמרות יש איוש עודף."
+      : "כל המשמרות מאוישות בהתאם לדרישות ולא נמצאו התנגשויות בשיבוץ.";
     $("#report").innerHTML = `
       <div class="summary ${tone}">
         <h3>${status}</h3>
-        <p>${result.valid ? "כל המשמרות מאוישות בהתאם לדרישות ולא נמצאו התנגשויות בשיבוץ." : `מספר הבעיות שזוהו: <bdi>${result.issues.length}</bdi>`}</p>
+        <p>${result.valid ? successMessage : `מספר הבעיות שזוהו: <bdi>${result.issues.length}</bdi>`}</p>
       </div>
       <div class="table-wrap report-table"><table>
         <caption>סיכום איוש לפי משמרת</caption>
-        <thead><tr><th scope="col">משמרת</th><th scope="col">נדרשים</th><th scope="col">משובצים זמינים</th><th scope="col">חסרים</th></tr></thead>
-        <tbody>${result.shifts.map((shift, index) => `<tr><th scope="row">${SHIFTS[index].name}</th><td>${shift.required ?? "לא תקין"}</td><td>${shift.validStaff}</td><td>${shift.missing ?? "לא זמין"}</td></tr>`).join("")}</tbody>
+        <thead><tr><th scope="col">משמרת</th><th scope="col">מצב איוש</th><th scope="col">נדרשים</th><th scope="col">משובצים זמינים</th><th scope="col">חסרים</th></tr></thead>
+        <tbody>${result.shifts.map((shift, index) => `<tr><th scope="row">${SHIFTS[index].name}</th><td>${STAFFING_LABELS[shift.status].label}</td><td>${shift.required ?? "לא תקין"}</td><td>${shift.validStaff}</td><td>${shift.missing ?? "לא זמין"}</td></tr>`).join("")}</tbody>
       </table></div>
       ${result.issues.length ? `<ul class="issue-list">${result.issues.map(issue => {
         const [title, detail, action] = ISSUE_TEXT[issue.code];
